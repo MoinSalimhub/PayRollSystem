@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Payroll System{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h2><i class="fas fa-user-plus"></i> Register New User</h2>
+            <p>Create a new user account</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+            {{ form.hidden_tag() }}
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user"></i> Username
+                        </label>
+                        {{ form.username(class="form-control", placeholder="Enter username") }}
+                        {% if form.username.errors %}
+                            <div class="error-message">
+                                {% for error in form.username.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope"></i> Email
+                        </label>
+                        {{ form.email(class="form-control", placeholder="Enter email") }}
+                        {% if form.email.errors %}
+                            <div class="error-message">
+                                {% for error in form.email.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock"></i> Password
+                        </label>
+                        {{ form.password(class="form-control", placeholder="Enter password") }}
+                        {% if form.password.errors %}
+                            <div class="error-message">
+                                {% for error in form.password.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="password2" class="form-label">
+                            <i class="fas fa-lock"></i> Confirm Password
+                        </label>
+                        {{ form.password2(class="form-control", placeholder="Confirm password") }}
+                        {% if form.password2.errors %}
+                            <div class="error-message">
+                                {% for error in form.password2.errors %}
+                                    <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="role" class="form-label">
+                    <i class="fas fa-user-tag"></i> Role
+                </label>
+                {{ form.role(class="form-control") }}
+                {% if form.role.errors %}
+                    <div class="error-message">
+                        {% for error in form.role.errors %}
+                            <span>{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-user-plus"></i> Register User
+                </button>
+            </div>
+            
+            <div class="auth-footer">
+                <a href="{{ url_for('auth.user_list') }}" class="btn btn-outline-secondary btn-block">
+                    <i class="fas fa-arrow-left"></i> Back to User List
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add password strength indicator
+    document.addEventListener('DOMContentLoaded', function() {
+        const passwordField = document.querySelector('input[name="password"]');
+        const strengthIndicator = document.createElement('div');
+        strengthIndicator.className = 'password-strength mt-2';
+        passwordField.parentElement.appendChild(strengthIndicator);
+        
+        passwordField.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            
+            let message = '';
+            let color = '';
+            
+            switch(strength) {
+                case 0:
+                case 1:
+                    message = 'Very Weak';
+                    color = '#e74c3c';
+                    break;
+                case 2:
+                    message = 'Weak';
+                    color = '#f39c12';
+                    break;
+                case 3:
+                    message = 'Fair';
+                    color = '#f1c40f';
+                    break;
+                case 4:
+                    message = 'Good';
+                    color = '#2ecc71';
+                    break;
+                case 5:
+                    message = 'Strong';
+                    color = '#27ae60';
+                    break;
+            }
+            
+            strengthIndicator.innerHTML = `
+                <div class="strength-bar">
+                    <div class="strength-fill" style="width: ${strength * 20}%; background-color: ${color};"></div>
+                </div>
+                <small style="color: ${color};">${message}</small>
+            `;
+        });
+    });
+</script>
+
+<style>
+    .password-strength {
+        font-size: 0.85rem;
+    }
+    
+    .strength-bar {
+        height: 4px;
+        background-color: #eee;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-bottom: 4px;
+    }
+    
+    .strength-fill {
+        height: 100%;
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}

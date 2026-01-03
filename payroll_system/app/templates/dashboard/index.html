@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Payroll System{% endblock %}
+
+{% block head %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .recent-activity {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .activity-item {
+        padding: 1rem;
+        border-bottom: 1px solid #e0e0e0;
+        transition: background-color 0.3s;
+    }
+    
+    .activity-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .activity-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+    }
+    
+    .activity-icon.payroll {
+        background-color: #3498db;
+        color: white;
+    }
+    
+    .activity-icon.employee {
+        background-color: #2ecc71;
+        color: white;
+    }
+    
+    .activity-icon.system {
+        background-color: #9b59b6;
+        color: white;
+    }
+    
+    .quick-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+    <div class="quick-actions">
+        <button class="btn btn-primary" onclick="runPayroll()">
+            <i class="fas fa-calculator"></i> Run Payroll
+        </button>
+        <a href="{{ url_for('main.add_employee') }}" class="btn btn-success">
+            <i class="fas fa-user-plus"></i> Add Employee
+        </a>
+        <a href="{{ url_for('main.reports') }}" class="btn btn-warning">
+            <i class="fas fa-chart-bar"></i> Generate Report
+        </a>
+        <a href="{{ url_for('main.payroll_periods') }}" class="btn btn-info">
+            <i class="fas fa-calendar-alt"></i> Manage Periods
+        </a>
+    </div>
+</div>
+
+<!-- Stats Summary -->
+<div class="summary-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-users"></i> Total Employees</h3>
+        </div>
+        <div class="card-body">
+            <div class="stat-value">{{ stats.total_employees }}</div>
+            <div class="stat-label">Active Staff</div>
+            <div class="text-muted mt-2">
+                <small><i class="fas fa-arrow-up text-success"></i> 5% from last month</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-file-invoice-dollar"></i> Payroll This Month</h3>
+        </div>
+        <div class="card-body">
+            <div class="stat-value">${{ "%.2f"|format(stats.current_month_payroll) }}</div>
+            <div class="stat-label">Total Cost</div>
+            <div class="text-muted mt-2">
+                <small>{{ stats.active_payrolls }} active payrolls</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-building"></i> Departments</h3>
+        </div>
+        <div class="card-body">
+            <div class="stat-value">{{ stats.total_departments }}</div>
+            <div class="stat-label">Cost Centers</div>
+            <div class="text-muted mt-2">
+                <small>Manage in Settings</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-clock"></i> Pending Actions</h3>
+        </div>
+        <div class="card-body">
+            <div class="stat-value">{{ stats.pending_approvals }}</div>
+            <div class="stat-label">Require Attention</div>
+            <div class="text-muted mt-2">
+                <small>Reviews & Approvals</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Data -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-pie"></i> Department Distribution</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="departmentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-bell"></i> Recent Activity</h3>
+            </div>
+            <div class="card-body recent-activity">
+                {% if activities %}
+                    {% for activity in activities %}
+                    <div class="activity-item d-flex">
+                        <div class="activity-icon {{ activity.action.split('_')[0] }}">
+                            <i class="fas fa-{% if 'payroll' in activity.action %}calculator{% elif 'employee' in activity.action %}user{% else %}cog{% endif %}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ activity.user.username if activity.user else 'System' }}</strong>
+                                <small class="text-muted">{{ activity.created_at.strftime('%H:%M') }}</small>
+                            </div>
+                            <div class="text-muted">
+                                {{ activity.action.replace('_', ' ').title() }}
+                                {% if activity.entity_type %}
+                                    - {{ activity.entity_type }}
+                                {% endif %}
+                            </div>
+                            {% if activity.details %}
+                            <small class="text-muted">{{ activity.details|truncate(50) }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2"></i>
+                        <p>No recent activity</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Payroll -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3><i class="fas fa-calendar-check"></i> Upcoming Payroll</h3>
+        <a href="{{ url_for('main.payroll_periods') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body">
+        {% if upcoming_payrolls %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Status</th>
+                        <th>Employees</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for period in upcoming_payrolls %}
+                    <tr>
+                        <td>{{ period.period_name }}</td>
+                        <td>{{ period.start_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ period.end_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <span class="badge badge-{% if period.status == 'draft' %}warning{% elif period.status == 'processing' %}info{% else %}success{% endif %}">
+                                {{ period.status|title }}
+                            </span>
+                        </td>
+                        <td>{{ period.employee_count }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if period.status == 'draft' %}
+                                <a href="{{ url_for('main.payroll_process_step2', period_id=period.id) }}" 
+                                   class="btn btn-primary">
+                                    <i class="fas fa-play"></i> Process
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('main.payroll_preview', period_id=period.id) }}" 
+                                   class="btn btn-info">
+                                    <i class="fas fa-eye"></i> Preview
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="fas fa-calendar-times fa-2x mb-2"></i>
+            <p>No upcoming payroll periods</p>
+            <a href="{{ url_for('main.add_payroll_period') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Payroll Period
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-user-clock fa-2x text-warning mb-3"></i>
+                <h4>Attendance Today</h4>
+                <h2 class="text-warning" id="attendanceToday">0</h2>
+                <small class="text-muted">Employees checked in</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-money-bill-wave fa-2x text-success mb-3"></i>
+                <h4>Avg. Salary</h4>
+                <h2 class="text-success" id="avgSalary">$0</h2>
+                <small class="text-muted">Monthly average</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                <h4>YTD Payroll</h4>
+                <h2 class="text-info" id="ytdPayroll">$0</h2>
+                <small class="text-muted">Year to date</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-file-invoice fa-2x text-primary mb-3"></i>
+                <h4>Processed</h4>
+                <h2 class="text-primary" id="processedCount">0</h2>
+                <small class="text-muted">Payroll periods</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Dashboard Charts
+document.addEventListener('DOMContentLoaded', function() {
+    // Department Distribution Chart
+    const departmentCtx = document.getElementById('departmentChart').getContext('2d');
+    const departmentData = {{ department_data|tojson }};
+    
+    const departmentChart = new Chart(departmentCtx, {
+        type: 'pie',
+        data: {
+            labels: departmentData.map(d => d.name),
+            datasets: [{
+                data: departmentData.map(d => d.employee_count),
+                backgroundColor: [
+                    '#3498db', '#2ecc71', '#e74c3c', '#f39c12', 
+                    '#9b59b6', '#1abc9c', '#d35400', '#34495e'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            label += context.raw + ' employees';
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Load dashboard stats
+    loadDashboardStats();
+    
+    // Set up auto-refresh
+    setInterval(loadDashboardStats, 60000); // Refresh every minute
+});
+
+function loadDashboardStats() {
+    fetch('/api/dashboard/stats')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update quick stats
+                document.getElementById('attendanceToday').textContent = data.today_attendance || '0';
+                document.getElementById('avgSalary').textContent = '$' + (data.avg_salary || '0');
+                document.getElementById('ytdPayroll').textContent = '$' + (data.ytd_payroll || '0');
+                document.getElementById('processedCount').textContent = data.processed_periods || '0';
+            }
+        })
+        .catch(error => console.error('Error loading dashboard stats:', error));
+}
+
+function runPayroll() {
+    window.location.href = "{{ url_for('main.payroll_process') }}";
+}
+</script>
+{% endblock %}

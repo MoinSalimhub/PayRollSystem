@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="fas fa-exclamation-triangle"></i> 404 - Page Not Found</h4>
+                </div>
+                <div class="card-body text-center">
+                    <div class="error-icon mb-4">
+                        <i class="fas fa-map-signs fa-5x text-muted"></i>
+                    </div>
+                    <h3 class="text-muted">Oops! Page not found.</h3>
+                    <p class="text-muted mb-4">
+                        The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('main.index') }}" class="btn btn-primary">
+                            <i class="fas fa-home"></i> Go to Home
+                        </a>
+                        <button onclick="window.history.back()" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Go Back
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

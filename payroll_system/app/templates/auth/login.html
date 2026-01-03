@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Payroll System{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h2><i class="fas fa-sign-in-alt"></i> Login to Payroll System</h2>
+            <p>Enter your credentials to access the system</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+            {{ form.hidden_tag() }}
+            
+            <div class="form-group">
+                <label for="username" class="form-label">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                {{ form.username(class="form-control", placeholder="Enter your username") }}
+                {% if form.username.errors %}
+                    <div class="error-message">
+                        {% for error in form.username.errors %}
+                            <span>{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                {{ form.password(class="form-control", placeholder="Enter your password") }}
+                {% if form.password.errors %}
+                    <div class="error-message">
+                        {% for error in form.password.errors %}
+                            <span>{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group checkbox-group">
+                {{ form.remember_me() }}
+                <label for="remember_me">Remember me</label>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </div>
+            
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Register here</a></p>
+                <p>Forgot password? <a href="#">Reset password</a></p>
+            </div>
+        </form>
+        
+        <div class="demo-info">
+            <h4>Demo Accounts:</h4>
+            <div class="demo-accounts">
+                <div class="demo-account">
+                    <strong>Admin</strong><br>
+                    Username: admin<br>
+                    Password: admin123
+                </div>
+                <div class="demo-account">
+                    <strong>Payroll Manager</strong><br>
+                    Username: manager<br>
+                    Password: manager123
+                </div>
+                <div class="demo-account">
+                    <strong>Employee</strong><br>
+                    Username: john.doe<br>
+                    Password: employee123
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add password visibility toggle
+    document.addEventListener('DOMContentLoaded', function() {
+        const passwordField = document.querySelector('input[name="password"]');
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'password-toggle';
+        toggleBtn.innerHTML = '<i class="fas fa-eye"></i>';
+        
+        const formGroup = passwordField.parentElement;
+        formGroup.style.position = 'relative';
+        toggleBtn.style.position = 'absolute';
+        toggleBtn.style.right = '10px';
+        toggleBtn.style.top = '35px';
+        toggleBtn.style.background = 'none';
+        toggleBtn.style.border = 'none';
+        toggleBtn.style.cursor = 'pointer';
+        toggleBtn.style.color = '#666';
+        
+        formGroup.appendChild(toggleBtn);
+        
+        toggleBtn.addEventListener('click', function() {
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                toggleBtn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+            } else {
+                passwordField.type = 'password';
+                toggleBtn.innerHTML = '<i class="fas fa-eye"></i>';
+            }
+        });
+    });
+</script>
+{% endblock %}

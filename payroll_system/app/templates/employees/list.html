@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Employees - Payroll System{% endblock %}
+
+{% block head %}
+<style>
+    .employee-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #3498db;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 14px;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .status-active {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .status-inactive {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    
+    .filter-card {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .employee-actions {
+        display: flex;
+        gap: 0.25rem;
+    }
+    
+    .table-actions-header {
+        min-width: 150px;
+    }
+    
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-users"></i> Employee Management</h1>
+    <a href="{{ url_for('main.add_employee') }}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Add New Employee
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('main.employees') }}" class="row g-3">
+        <div class="col-md-4">
+            <label for="department" class="form-label">Department</label>
+            <select name="department_id" id="department" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if current_filters.department_id == dept.id %}selected{% endif %}>
+                    {{ dept.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="col-md-4">
+            <label for="status" class="form-label">Status</label>
+            <select name="status" id="status" class="form-select">
+                <option value="active" {% if current_filters.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if current_filters.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                <option value="all" {% if current_filters.status == 'all' %}selected{% endif %}>All</option>
+            </select>
+        </div>
+        
+        <div class="col-md-4">
+            <label for="search" class="form-label">Search</label>
+            <div class="input-group">
+                <input type="text" name="search" id="search" class="form-control" 
+                       placeholder="Search by name or code" value="{{ request.args.get('search', '') }}">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Filter
+                </button>
+                <a href="{{ url_for('main.employees') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Employee Count -->
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+    <div>
+        <i class="fas fa-info-circle"></i>
+        Showing {{ employees.total }} employee(s)
+        {% if current_filters.department_id %}
+        in {{ departments|selectattr('id', 'equalto', current_filters.department_id)|first|attr('name') }}
+        {% endif %}
+    </div>
+    <div>
+        <a href="{{ url_for('main.export_employees') }}" class="btn btn-sm btn-outline-info">
+            <i class="fas fa-download"></i> Export to CSV
+        </a>
+    </div>
+</div>
+
+<!-- Employees Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Code</th>
+                        <th>Department</th>
+                        <th>Position</th>
+                        <th>Salary</th>
+                        <th>Hire Date</th>
+                        <th>Status</th>
+                        <th class="table-actions-header">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for employee in employees.items %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="employee-avatar me-3">
+                                    {{ employee.first_name[0] }}{{ employee.last_name[0] }}
+                                </div>
+                                <div>
+                                    <strong>{{ employee.full_name }}</strong>
+                                    <div class="text-muted small">{{ employee.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <code>{{ employee.emp_code }}</code>
+                        </td>
+                        <td>
+                            {% if employee.department %}
+                            <span class="badge bg-info">{{ employee.department.name }}</span>
+                            {% else %}
+                            <span class="text-muted">Not assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ employee.salary_structure|title }}
+                        </td>
+                        <td>
+                            {% if employee.salary_structure == 'hourly' %}
+                            ${{ "%.2f"|format(employee.base_salary) }}/hr
+                            {% else %}
+                            ${{ "%.2f"|format(employee.base_salary) }}/month
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ employee.hire_date.strftime('%Y-%m-%d') }}
+                            <div class="text-muted small">
+                                {{ ((now - employee.hire_date).days / 365)|int }} years
+                            </div>
+                        </td>
+                        <td>
+                            {% if employee.is_active %}
+                            <span class="status-badge status-active">
+                                <i class="fas fa-check-circle"></i> Active
+                            </span>
+                            {% else %}
+                            <span class="status-badge status-inactive">
+                                <i class="fas fa-times-circle"></i> Inactive
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="employee-actions">
+                                <a href="{{ url_for('main.view_employee', employee_id=employee.id) }}" 
+                                   class="btn btn-sm btn-info" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('main.edit_employee', employee_id=employee.id) }}" 
+                                   class="btn btn-sm btn-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="POST" 
+                                      action="{{ url_for('main.toggle_employee', employee_id=employee.id) }}"
+                                      class="d-inline">
+                                    {% if employee.is_active %}
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Deactivate"
+                                            onclick="return confirm('Deactivate {{ employee.full_name }}?')">
+                                        <i class="fas fa-user-times"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-sm btn-success" title="Activate"
+                                            onclick="return confirm('Activate {{ employee.full_name }}?')">
+                                        <i class="fas fa-user-check"></i>
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">
+                            <div class="text-muted">
+                                <i class="fas fa-users fa-3x mb-3"></i>
+                                <h4>No employees found</h4>
+                                <p>Try adjusting your filters or add a new employee</p>
+                                <a href="{{ url_for('main.add_employee') }}" class="btn btn-primary">
+                                    <i class="fas fa-user-plus"></i> Add Employee
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if employees.pages > 1 %}
+        <div class="pagination-container">
+            <nav aria-label="Page navigation">
+                <ul class="pagination">
+                    {% if employees.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.employees', page=employees.prev_num, **request.args) }}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in employees.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                        {% if page_num %}
+                            {% if page_num == employees.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('main.employees', page=page_num, **request.args) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if employees.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.employees', page=employees.next_num, **request.args) }}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5><i class="fas fa-tasks"></i> Bulk Actions</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <button class="btn btn-outline-primary w-100" onclick="bulkExport()">
+                    <i class="fas fa-file-export"></i> Export Selected
+                </button>
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-outline-warning w-100" onclick="bulkDeactivate()">
+                    <i class="fas fa-user-times"></i> Deactivate Selected
+                </button>
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-outline-danger w-100" onclick="bulkDelete()">
+                    <i class="fas fa-trash"></i> Delete Selected
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Bulk Actions
+function bulkExport() {
+    const selected = getSelectedEmployees();
+    if (selected.length === 0) {
+        alert('Please select employees to export');
+        return;
+    }
+    
+    // Implement export functionality
+    console.log('Exporting employees:', selected);
+    alert('Export feature coming soon!');
+}
+
+function bulkDeactivate() {
+    const selected = getSelectedEmployees();
+    if (selected.length === 0) {
+        alert('Please select employees to deactivate');
+        return;
+    }
+    
+    if (confirm(`Deactivate ${selected.length} employee(s)?`)) {
+        // Implement deactivation
+        console.log('Deactivating employees:', selected);
+        alert('Bulk deactivate feature coming soon!');
+    }
+}
+
+function bulkDelete() {
+    const selected = getSelectedEmployees();
+    if (selected.length === 0) {
+        alert('Please select employees to delete');
+        return;
+    }
+    
+    if (confirm(`Permanently delete ${selected.length} employee(s)? This action cannot be undone.`)) {
+        // Implement deletion
+        console.log('Deleting employees:', selected);
+        alert('Bulk delete feature coming soon!');
+    }
+}
+
+function getSelectedEmployees() {
+    // This would get selected employees from checkboxes
+    // For now, return empty array
+    return [];
+}
+
+// Auto-refresh employee count
+setInterval(() => {
+    fetch('/api/employees/count')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update count display if needed
+            }
+        })
+        .catch(error => console.error('Error refreshing employee count:', error));
+}, 30000); // Refresh every 30 seconds
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Payroll System{% endblock %}
+
+{% block content %}
+<div class="landing-container">
+    <div class="landing-header">
+        <h1><i class="fas fa-calculator"></i> Payroll Management System</h1>
+        <p class="tagline">Streamline your payroll processing with our comprehensive solution</p>
+    </div>
+    
+    <div class="landing-grid">
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-user-cog"></i>
+            </div>
+            <h3>Role-Based Access</h3>
+            <p>Secure access for Admins, Payroll Managers, and Employees with appropriate permissions.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-calculator"></i>
+            </div>
+            <h3>Automated Calculations</h3>
+            <p>Automatic tax calculations, deductions, and net pay computation with audit trail.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-file-invoice-dollar"></i>
+            </div>
+            <h3>Payslip Generation</h3>
+            <p>Generate and download professional PDF payslips for employees.</p>
+        </div>
+        
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h3>Comprehensive Reporting</h3>
+            <p>Generate payroll reports, tax summaries, and department cost analysis.</p>
+        </div>
+    </div>
+    
+    <div class="auth-options">
+        {% if not current_user.is_authenticated %}
+            <div class="login-box">
+                <h2>Login to Your Account</h2>
+                <p>Use your credentials to access the payroll system.</p>
+                <div class="login-buttons">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Login Now
+                    </a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>
+                </div>
+                <div class="demo-credentials">
+                    <h4>Demo Credentials:</h4>
+                    <ul>
+                        <li><strong>Admin:</strong> admin / admin123</li>
+                        <li><strong>Payroll Manager:</strong> manager / manager123</li>
+                        <li><strong>Employee:</strong> john.doe / employee123</li>
+                    </ul>
+                </div>
+            </div>
+        {% else %}
+            <div class="welcome-box">
+                <h2>Welcome back, {{ current_user.username }}!</h2>
+                <p>You are logged in as <strong>{{ current_user.role }}</strong>.</p>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Simple animation for feature cards
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.feature-card');
+        cards.forEach((card, index) => {
+            card.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}
